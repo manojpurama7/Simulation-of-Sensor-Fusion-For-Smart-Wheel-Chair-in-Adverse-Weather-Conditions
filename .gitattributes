@@ -1,0 +1,23 @@
+# Same line endings on every operating system (shell scripts must have LF)
+* text=auto
+*.sh   text eol=lf
+*.py   text eol=lf
+*.yaml text eol=lf
+*.md   text eol=lf
+
+# Raw data and tables: keep them byte for byte as the programs wrote them
+*.csv  -text
+
+# Binary files
+*.png  binary
+*.gif  binary
+*.jpg  binary
+*.mp4  binary
+*.webm binary
+*.npz  binary
+*.pdf  binary
+*.docx binary
+*.pptx binary
+
+# Language statistics on GitHub: count the code, not the notebook outputs
+*.ipynb linguist-documentation

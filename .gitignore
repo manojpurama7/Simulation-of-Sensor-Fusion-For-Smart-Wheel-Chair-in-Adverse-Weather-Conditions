@@ -1,0 +1,29 @@
+# ROS 2 / colcon build output
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# Output of your own runs (the published results are in Simulation/results)
+wheelchair_results*/
+wheelchair_demo_results*/
+wheelchair_snapshots*/
+my_report/
+
+# Personal working files and backups
+Sim Files/
+*_backup*.zip
+
+# Office lock files and system files
+.~lock.*#
+~$*
+.DS_Store
+Thumbs.db
+desktop.ini
