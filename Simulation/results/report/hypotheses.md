@@ -1,0 +1,6 @@
+| Hypothesis | Criterion (fixed before the experiment) | Measured (LiDAR only against weather-adaptive fusion) | Verdict |
+|---|---|---|---|
+| H1 (loss) | LiDAR-only F1 does not rise from one fog level to the next and is lower at level 4 than at level 0 (p < 0.05) | F1 at levels 0, 1, 2, 3, 4: 0.977, 0.987, 0.897, 0.796, 0.596; level 4 against level 0: -0.381, p < 0.001 | not supported |
+| H2 (recovery) | F1 of the weather-adaptive fusion is higher than LiDAR-only F1 at each of the fog levels 2, 3 and 4 (p < 0.05 each, paired permutation test) | level 2: 0.897 against 0.963 (+0.066, p = 0.0020); level 3: 0.796 against 0.958 (+0.162, p = 0.0020); level 4: 0.596 against 0.936 (+0.340, p = 0.0020) | supported |
+| H3 (no harm) | At fog level 0 the F1 of the weather-adaptive fusion is at most 0.03 below LiDAR-only F1 | F1 0.977 against 0.960 (-0.017); precision 0.981 against 0.942; recall 0.974 against 0.979 | supported |
+| H4 (navigation) | Over the fog levels 2 to 4 the collision-free success rate of the weather-adaptive fusion is higher than that of LiDAR only (Fisher exact test, p < 0.05) | collision-free runs 0 of 15 against 15 of 15, p < 0.001; too few LiDAR-only runs arrived to compare the time to goal | supported |

@@ -1,0 +1,215 @@
+# Nav2 (ROS 2 Jazzy) parameters for the smart wheelchair.
+#
+# Differences from the stock nav2_bringup file, and why:
+#  * no AMCL / map server: localisation is ideal (true pose from the simulator), a static
+#    transform map -> odom is published by sim.launch.py;
+#  * both costmaps take obstacles ONLY from /fused_grid_nav through a StaticLayer, so every
+#    perception method is judged with identical navigation settings;
+#  * a second StaticLayer reads /keepout_mask (published once by fusion_node from the scenario's
+#    paved strips): the lawn and everything off the footpath count as walls, so the planner cannot
+#    take a short cut across the lawn.  use_maximum combines the two layers by maximum cost;
+#  * rectangular wheelchair footprint instead of a robot radius;
+#  * Regulated Pure Pursuit controller: smooth, slows down in curves and near obstacles,
+#    stops when a collision is imminent and then waits up to failure_tolerance (5 s) for the
+#    way to clear, e.g. for a pedestrian to cross, before Nav2 counts the path as blocked;
+#  * behaviour tree (set by navigation.launch.py): Nav2's default tree without the spin and
+#    back-up recoveries - a blocked chair clears its costmaps or waits, it never turns on the
+#    spot or reverses with a person on board;
+#  * speed_governor_node (started by navigation.launch.py) lowers the speed limit near anything
+#    on the footpath that is not on the site plan (pedestrians, fog ghosts) via /speed_limit;
+#  * speed limits of a wheelchair at walking pace (1.0 m/s);
+#  * plain Twist on cmd_vel (enable_stamped_cmd_vel: false), as the Gazebo DiffDrive bridge expects.
+#
+# The same file is used for every map Nav2 can drive on.
+
+bt_navigator:
+  ros__parameters:
+    use_sim_time: True
+    global_frame: map
+    robot_base_frame: base_link
+    odom_topic: /odom
+    bt_loop_duration: 10
+    default_server_timeout: 20
+    wait_for_service_timeout: 1000
+    action_server_result_timeout: 900.0
+    navigators: ["navigate_to_pose", "navigate_through_poses"]
+    navigate_to_pose:
+      plugin: "nav2_bt_navigator::NavigateToPoseNavigator"
+    navigate_through_poses:
+      plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator"
+    # default_nav_to_pose_bt_xml is set by navigation.launch.py: Nav2's default tree (replanning at
+    # 1 Hz) with the recoveries "clear costmaps" and "wait" only (wait_instead_of_spin:=false keeps
+    # the original tree with spin and back-up)
+    error_code_names:
+      - compute_path_error_code
+      - follow_path_error_code
+
+controller_server:
+  ros__parameters:
+    use_sim_time: True
+    controller_frequency: 20.0
+    costmap_update_timeout: 0.30
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.5
+    min_theta_velocity_threshold: 0.001
+    failure_tolerance: 5.0               # s the chair stands and waits when a collision is imminent
+    speed_limit_topic: "speed_limit"     # from speed_governor_node (percent of desired_linear_vel)
+    enable_stamped_cmd_vel: false
+    progress_checker_plugins: ["progress_checker"]
+    goal_checker_plugins: ["general_goal_checker"]
+    controller_plugins: ["FollowPath"]
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker"
+      required_movement_radius: 0.5
+      movement_time_allowance: 20.0      # the chair may wait for a pedestrian
+    general_goal_checker:
+      stateful: True
+      plugin: "nav2_controller::SimpleGoalChecker"
+      xy_goal_tolerance: 0.35
+      yaw_goal_tolerance: 3.14           # final heading does not matter
+    FollowPath:
+      plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
+      desired_linear_vel: 1.0
+      lookahead_dist: 1.0
+      min_lookahead_dist: 0.6
+      max_lookahead_dist: 1.6
+      lookahead_time: 1.5
+      rotate_to_heading_angular_vel: 1.0
+      transform_tolerance: 0.2
+      use_velocity_scaled_lookahead_dist: true
+      min_approach_linear_velocity: 0.05
+      approach_velocity_scaling_dist: 1.0
+      use_collision_detection: true
+      max_allowed_time_to_collision_up_to_carrot: 1.5
+      use_regulated_linear_velocity_scaling: true
+      use_cost_regulated_linear_velocity_scaling: true
+      regulated_linear_scaling_min_radius: 1.2
+      regulated_linear_scaling_min_speed: 0.25
+      inflation_cost_scaling_factor: 4.0  # must equal cost_scaling_factor of the local costmap
+      cost_scaling_dist: 0.6
+      cost_scaling_gain: 1.0
+      use_rotate_to_heading: true
+      allow_reversing: false
+      rotate_to_heading_min_angle: 0.785
+      max_angular_accel: 2.0
+      max_robot_pose_search_dist: 10.0
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      use_sim_time: True
+      update_frequency: 10.0
+      publish_frequency: 5.0
+      global_frame: odom
+      robot_base_frame: base_link
+      rolling_window: true
+      width: 8
+      height: 8
+      resolution: 0.05
+      footprint: "[[0.57, 0.33], [-0.50, 0.33], [-0.50, -0.33], [0.57, -0.33]]"
+      footprint_padding: 0.02
+      track_unknown_space: false         # cells never observed count as free
+      use_maximum: true                  # two static layers: keep the higher cost of both
+      plugins: ["fused_layer", "keepout_layer", "inflation_layer"]
+      fused_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_topic: /fused_grid_nav
+        map_subscribe_transient_local: True
+        subscribe_to_updates: False
+        transform_tolerance: 0.3
+      keepout_layer:                     # off the paved footpath = obstacle
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_topic: /keepout_mask
+        map_subscribe_transient_local: True
+        subscribe_to_updates: False
+        transform_tolerance: 0.3
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 4.0
+        inflation_radius: 0.8
+      always_send_full_costmap: True
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      use_sim_time: True
+      update_frequency: 5.0
+      publish_frequency: 2.0
+      global_frame: map
+      robot_base_frame: base_link
+      footprint: "[[0.57, 0.33], [-0.50, 0.33], [-0.50, -0.33], [0.57, -0.33]]"
+      footprint_padding: 0.02
+      track_unknown_space: false
+      use_maximum: true                  # two static layers: keep the higher cost of both
+      # size, resolution and origin are taken from the fused grid (StaticLayer); the keep-out
+      # mask has exactly the same geometry
+      plugins: ["fused_layer", "keepout_layer", "inflation_layer"]
+      fused_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_topic: /fused_grid_nav
+        map_subscribe_transient_local: True
+        subscribe_to_updates: False
+      keepout_layer:                     # off the paved footpath = obstacle
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_topic: /keepout_mask
+        map_subscribe_transient_local: True
+        subscribe_to_updates: False
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 4.0
+        inflation_radius: 0.8
+      always_send_full_costmap: True
+
+planner_server:
+  ros__parameters:
+    use_sim_time: True
+    expected_planner_frequency: 5.0
+    planner_plugins: ["GridBased"]
+    GridBased:
+      plugin: "nav2_navfn_planner::NavfnPlanner"
+      tolerance: 0.5
+      use_astar: false                   # Dijkstra wavefront
+      allow_unknown: true
+
+behavior_server:
+  ros__parameters:
+    use_sim_time: True
+    local_costmap_topic: local_costmap/costmap_raw
+    global_costmap_topic: global_costmap/costmap_raw
+    local_footprint_topic: local_costmap/published_footprint
+    global_footprint_topic: global_costmap/published_footprint
+    cycle_frequency: 10.0
+    enable_stamped_cmd_vel: false
+    behavior_plugins: ["spin", "backup", "drive_on_heading", "wait"]
+    spin:
+      plugin: "nav2_behaviors::Spin"
+    backup:
+      plugin: "nav2_behaviors::BackUp"
+    drive_on_heading:
+      plugin: "nav2_behaviors::DriveOnHeading"
+    wait:
+      plugin: "nav2_behaviors::Wait"
+    local_frame: odom
+    global_frame: map
+    robot_base_frame: base_link
+    transform_tolerance: 0.2
+    simulate_ahead_time: 2.0
+    max_rotational_vel: 1.0
+    min_rotational_vel: 0.3
+    rotational_acc_lim: 2.0
+
+velocity_smoother:
+  ros__parameters:
+    use_sim_time: True
+    smoothing_frequency: 20.0
+    scale_velocities: False
+    feedback: "OPEN_LOOP"
+    max_velocity: [1.0, 0.0, 1.2]
+    min_velocity: [-0.3, 0.0, -1.2]
+    max_accel: [1.0, 0.0, 2.0]
+    max_decel: [-1.5, 0.0, -2.5]
+    odom_topic: "odom"
+    odom_duration: 0.1
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 1.0
+    enable_stamped_cmd_vel: false

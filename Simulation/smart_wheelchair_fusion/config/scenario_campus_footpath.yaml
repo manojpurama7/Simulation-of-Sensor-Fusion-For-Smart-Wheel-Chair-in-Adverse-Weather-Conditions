@@ -1,0 +1,67 @@
+# Campus footpath scenario (single source of truth).
+#
+# The Gazebo world, the ground-truth occupancy map used for evaluation and the
+# offline 2D preview are all generated from this file, so they cannot drift
+# apart.  Units: metres and radians, map frame, x along the path, y to the left.
+#
+# The scene is a 44 m section of a paved campus footpath, 3.0 m wide, between a
+# building and a lawn.  DIN 18040-3 asks for 1.80 m clear width where two
+# wheelchair users meet and at least 0.90 m at unavoidable narrow points; every
+# passage left open below is wider than 1.8 m.
+name: campus_footpath
+description: Paved campus footpath, 44 m x 3.0 m, with street furniture and pedestrians
+
+grid:                       # fused occupancy grid = evaluation grid
+  origin: [-2.0, -5.0]
+  size: [48.0, 10.0]
+  resolution: 0.1
+
+path:                       # visual only (paving strips drawn in Gazebo)
+  strips:
+    - {center: [22.0, 0.0], size: [44.0, 3.0]}     # main footpath
+    - {center: [35.5, 0.0], size: [2.0, 10.0]}     # crossing walkway
+    - {center: [14.5, 2.25], size: [2.7, 1.5]}     # doorway recess
+
+robot:
+  start: [2.0, 0.0, 0.0]    # x, y, yaw
+  goal: [42.0, 0.0, 0.0]
+  # footprint in base_link (drive axle centre), counter-clockwise
+  footprint: [[0.57, 0.33], [-0.50, 0.33], [-0.50, -0.33], [0.57, -0.33]]
+
+# reflectivity = diffuse LiDAR remission (0..1), written to <laser_retro> in Gazebo.
+# furniture: true  -> counts as an obstacle for the "first detection range" metric.
+# mapped: false    -> not on the site plan the wheelchair knows (a person).  The speed governor
+#                     slows the chair down near anything on the footpath that is not on the plan.
+static:
+  # ---- boundaries -----------------------------------------------------------
+  - {id: building_wall_a, type: box, center: [6.5, 1.65],  size: [13.0, 0.30], height: 3.0, reflectivity: 0.50, color: [0.75, 0.72, 0.66]}
+  - {id: doorway_side_a,  type: box, center: [13.15, 2.40], size: [0.30, 1.50], height: 3.0, reflectivity: 0.50, color: [0.75, 0.72, 0.66]}
+  - {id: doorway_back,    type: box, center: [14.5, 3.15],  size: [3.0, 0.30],  height: 3.0, reflectivity: 0.50, color: [0.55, 0.42, 0.30]}
+  - {id: doorway_side_b,  type: box, center: [15.85, 2.40], size: [0.30, 1.50], height: 3.0, reflectivity: 0.50, color: [0.75, 0.72, 0.66]}
+  - {id: building_wall_b, type: box, center: [21.0, 1.65],  size: [10.0, 0.30], height: 3.0, reflectivity: 0.50, color: [0.75, 0.72, 0.66]}
+  - {id: hedge_left_a,    type: box, center: [30.25, 1.75], size: [8.5, 0.50],  height: 1.2, reflectivity: 0.30, color: [0.18, 0.40, 0.18]}
+  - {id: hedge_left_b,    type: box, center: [40.25, 1.75], size: [7.5, 0.50],  height: 1.2, reflectivity: 0.30, color: [0.18, 0.40, 0.18]}
+  - {id: hedge_right,     type: box, center: [5.5, -1.75],  size: [11.0, 0.50], height: 1.2, reflectivity: 0.30, color: [0.18, 0.40, 0.18]}
+  - {id: bike_rack,       type: box, center: [22.5, -1.90], size: [5.0, 0.40],  height: 0.9, reflectivity: 0.40, color: [0.45, 0.47, 0.50]}
+  - {id: fence_right_a,   type: box, center: [30.75, -1.65], size: [7.5, 0.10], height: 1.1, reflectivity: 0.40, color: [0.35, 0.36, 0.38]}
+  - {id: fence_right_b,   type: box, center: [40.25, -1.65], size: [7.5, 0.10], height: 1.1, reflectivity: 0.40, color: [0.35, 0.36, 0.38]}
+  - {id: lamp_post_1,     type: cylinder, center: [12.0, -1.35], radius: 0.08, height: 4.0, reflectivity: 0.35, color: [0.25, 0.25, 0.27]}
+  - {id: lamp_post_2,     type: cylinder, center: [26.0, -1.35], radius: 0.08, height: 4.0, reflectivity: 0.35, color: [0.25, 0.25, 0.27]}
+  - {id: lamp_post_3,     type: cylinder, center: [41.0, -1.35], radius: 0.08, height: 4.0, reflectivity: 0.35, color: [0.25, 0.25, 0.27]}
+  # ---- street furniture and people on the path ------------------------------
+  - {id: bench,           type: box, center: [7.0, 1.10],  size: [1.6, 0.60], height: 0.85, reflectivity: 0.30, color: [0.50, 0.33, 0.18], furniture: true}
+  - {id: litter_bin,      type: cylinder, center: [8.6, 1.15], radius: 0.25, height: 1.0, reflectivity: 0.15, color: [0.10, 0.25, 0.15], furniture: true}
+  - {id: bollard_right,   type: cylinder, center: [18.5, -1.0], radius: 0.08, height: 0.9, reflectivity: 0.20, color: [0.15, 0.15, 0.17], furniture: true}
+  - {id: bollard_left,    type: cylinder, center: [18.5, 1.0],  radius: 0.08, height: 0.9, reflectivity: 0.20, color: [0.15, 0.15, 0.17], furniture: true}
+  - {id: parked_bicycle,  type: box, center: [23.0, -1.05], size: [1.8, 0.50], yaw: 0.35, height: 1.0, reflectivity: 0.20, color: [0.10, 0.20, 0.55], furniture: true}
+  - {id: site_barrier,    type: box, center: [27.5, 0.75],  size: [1.4, 0.50], yaw: -0.15, height: 1.0, reflectivity: 0.60, color: [0.85, 0.20, 0.15], furniture: true}
+  - {id: standing_person, type: cylinder, center: [31.5, -0.70], radius: 0.25, height: 1.7, reflectivity: 0.10, color: [0.12, 0.12, 0.16], furniture: true, mapped: false}
+  - {id: planter,         type: cylinder, center: [39.5, 0.95], radius: 0.40, height: 0.7, reflectivity: 0.40, color: [0.60, 0.60, 0.58], furniture: true}
+
+# Pedestrians are moved by pedestrian_node.  Each one starts walking when the
+# wheelchair is `trigger_distance` metres (along x) before the pedestrian's
+# crossing line, walks once from start to end, and pauses while the chair is
+# directly in front of it (people do not walk into wheelchairs).
+pedestrians:
+  - {id: ped1, start: [14.5, 2.6],  end: [14.5, -3.2], speed: 1.2, trigger_distance: 4.5, radius: 0.25, height: 1.7, reflectivity: 0.10, color: [0.75, 0.15, 0.15]}
+  - {id: ped2, start: [35.5, -3.4], end: [35.5, 3.4],  speed: 1.3, trigger_distance: 5.0, radius: 0.25, height: 1.7, reflectivity: 0.10, color: [0.80, 0.55, 0.10]}

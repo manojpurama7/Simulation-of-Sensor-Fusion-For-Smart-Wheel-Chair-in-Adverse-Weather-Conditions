@@ -1,0 +1,16 @@
+50 runs, 5 to 5 per condition; maps compared: LiDAR only; LiDAR only, weather-adaptive; Radar only; Fusion, equal weights; Fusion, weather-adaptive; Fusion, weather-adaptive: fog density estimated by the chair; Fusion, weather-adaptive: assumed fog density x 0.5; Fusion, weather-adaptive: assumed fog density x 2; Fusion, weather-adaptive: pessimistic radar (paired: all maps on the same frames). Nav2 drove on: LiDAR only; Fusion, weather-adaptive.
+Fog level 0: F1 0.977 (LiDAR only) vs 0.960 (weather-adaptive fusion) on the same 10 runs, difference -0.017, p = 0.0020 (paired).
+Fog level 1: F1 0.987 (LiDAR only) vs 0.963 (weather-adaptive fusion) on the same 10 runs, difference -0.024, p = 0.0020 (paired).
+Fog level 2: F1 0.897 (LiDAR only) vs 0.963 (weather-adaptive fusion) on the same 10 runs, difference +0.066, p = 0.0020 (paired).
+Fog level 3: F1 0.796 (LiDAR only) vs 0.958 (weather-adaptive fusion) on the same 10 runs, difference +0.162, p = 0.0020 (paired).
+Fog level 4: F1 0.596 (LiDAR only) vs 0.936 (weather-adaptive fusion) on the same 10 runs, difference +0.340, p = 0.0020 (paired).
+H1 (loss): not supported. F1 at levels 0, 1, 2, 3, 4: 0.977, 0.987, 0.897, 0.796, 0.596; level 4 against level 0: -0.381, p < 0.001.
+H2 (recovery): supported. level 2: 0.897 against 0.963 (+0.066, p = 0.0020); level 3: 0.796 against 0.958 (+0.162, p = 0.0020); level 4: 0.596 against 0.936 (+0.340, p = 0.0020).
+H3 (no harm): supported. F1 0.977 against 0.960 (-0.017); precision 0.981 against 0.942; recall 0.974 against 0.979.
+H4 (navigation): supported. collision-free runs 0 of 15 against 15 of 15, p < 0.001; too few LiDAR-only runs arrived to compare the time to goal.
+Fog estimate at level 0: alpha 0.0058 ± 0.0000 1/m against the true 0.000 1/m, visibility clear air (> 300 m) against clear air.
+Fog estimate at level 1: alpha 0.0293 ± 0.0002 1/m against the true 0.030 1/m, visibility 102 m against 100 m.
+Fog estimate at level 2: alpha 0.0600 ± 0.0001 1/m against the true 0.060 1/m, visibility 50 m against 50 m.
+Fog estimate at level 3: alpha 0.1014 ± 0.0003 1/m against the true 0.100 1/m, visibility 30 m against 30 m.
+Fog estimate at level 4: alpha 0.2091 ± 0.0042 1/m against the true 0.200 1/m, visibility 14 m against 15 m.
+Computing time, fusion node per LiDAR scan: fog estimate + all 9 maps: 26.45 ± 2.57 ms per scan (39.7 % of the 66.7 ms budget).

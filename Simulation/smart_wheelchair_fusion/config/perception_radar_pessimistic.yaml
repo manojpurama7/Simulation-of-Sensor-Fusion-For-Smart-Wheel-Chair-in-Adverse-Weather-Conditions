@@ -1,0 +1,95 @@
+# SENSITIVITY VARIANT of perception.yaml: a pessimistic radar.
+#   detection probability 0.80 instead of 0.90
+#   6 instead of 2 false alarms per scan
+#   10 % instead of 5 % multipath ghosts
+# Everything else is identical to perception.yaml (a unit test checks this).
+# perception.launch.py reads the radar_node block of this file and starts a second radar node
+# (radar_node_pessimistic) whenever a map uses it, e.g. fused_adaptive@radar_pessimistic in
+# maps:=experiment.  Both radar nodes turn the SAME raw scan into detections.
+#
+# Parameters of the perception nodes (ROS 2 Jazzy version).
+# fog_level, seed and the map list (maps, nav_map, display_maps) are set by the launch
+# files and override this file.
+# Values marked [assumption] are not published for the sensor class and should be
+# listed as assumptions in the report; all others are traced to a source there.
+
+fog_lidar_node:
+  ros__parameters:
+    input_topic: /lidar/scan_raw
+    output_topic: /lidar/scan
+    fog_level: 0                # 0..4 -> alpha = 0, 0.03, 0.06, 0.10, 0.20 1/m
+    alpha: -1.0                 # set >= 0 to use a custom extinction coefficient
+    use_scan_intensity: true    # reflectivity from Gazebo <laser_retro> (scan intensities)
+    retro_scale: 0.01           # <laser_retro> is written in percent: 30 -> reflectivity 0.30
+    frame_id: lidar_link        # frame of the output scan ("" keeps the input frame)
+    tau_h: 2.0e-8               # half-power pulse width [s]            [assumption, Hahner et al.]
+    crossover_r1: 0.9           # receiver starts to see the beam [m]   [assumption, Hahner et al.]
+    crossover_r2: 1.0           # full overlap [m]                      [assumption, Hahner et al.]
+    ref_reflectivity: 0.10      # reference target: 10 % remission
+    ref_range: 8.0              # its clear-air range [m] (datasheet value of the sensor class)
+    default_reflectivity: 0.30  # for surfaces without <laser_retro>
+    soft_noise_octaves: 1.0     # fog returns scaled by 2^U(-1, 1)      [Hahner et al.]
+    power_jitter_db: 1.0        # receiver fluctuation, 1 sigma         [assumption]
+
+radar_node:
+  ros__parameters:
+    input_topic: /radar/scan_raw
+    detections_topic: /radar/detections
+    scan_topic: /radar/scan
+    frame_id: radar_link        # frame of the detections ("" keeps the input frame)
+    range_min: 0.5              # [assumption]
+    range_max: 30.0             # used part of the 100 m instrumented range
+    range_res: 0.175            # Navtech CTS350-X as documented in RADIATE
+    azimuth_res_deg: 1.8        # Navtech CTS350-X as documented in RADIATE
+    fov_deg: 240.0              # sector left free by the front mount
+    sigma_range: 0.05           # [assumption]
+    p_detect: 0.80              # [assumption]
+    pd_ref_range: 20.0          # [assumption]
+    false_alarms_per_scan: 6.0  # [assumption]
+    p_ghost: 0.10               # [assumption]
+    ghost_extra_min: 0.5
+    ghost_extra_max: 3.0
+    max_targets_per_cell: 2
+
+fusion_node:
+  ros__parameters:
+    # maps (list), nav_map and display_maps come from the launch files
+    map_frame: map
+    lidar_topic: /lidar/scan
+    radar_topic: /radar/detections
+    radar_pessimistic_topic: /radar/detections_pessimistic
+    publish_rate: 5.0           # all maps, one common time stamp per tick [Hz]
+    display_offset_y: 10.5      # sideways shift of the RViz lanes [m]
+    estimate_fog: true          # fog-density estimator (core/fog_estimator.py)
+    # grid: keep identical to the "grid" block of the scenario file
+    grid_origin_x: -2.0
+    grid_origin_y: -5.0
+    grid_width: 48.0
+    grid_height: 10.0
+    grid_resolution: 0.1
+    # binary Bayes filter
+    occupied_probability: 0.70  # a cell counts as an obstacle above this
+    log_odds_min: -2.0          # clamping (p = 0.12)
+    log_odds_max: 3.5           # clamping (p = 0.97)
+    decay_tau: 15.0             # forgetting time constant [s]; 0 = off
+    # LiDAR inverse sensor model
+    lidar_l_occ: 0.85           # p = 0.70 for the cell of a return
+    lidar_l_free: -0.40         # p = 0.40 for cells a beam crossed
+    lidar_noreturn_clear_range: 8.0
+    lidar_w_min: 0.05
+    lidar_gate_low: 1.5         # weather-adaptive: returns below 1.5 x the fog echo count as fog
+    lidar_gate_high: 3.0        # ... above 3 x the fog echo they count fully as objects
+    # radar inverse sensor model
+    radar_l_occ: 0.62           # p = 0.65
+    radar_l_free: -0.20         # p = 0.45
+    radar_range_res: 0.175
+    radar_azimuth_res_deg: 1.8
+    radar_fov_deg: 240.0
+    radar_range_min: 0.5
+    radar_range_max: 30.0
+    radar_noreturn_clear_range: 15.0
+    radar_weight: 1.0
+    # LiDAR constants used to predict its fog-limited range (same as fog_lidar_node)
+    ref_reflectivity: 0.10
+    ref_range: 8.0
+    tau_h: 2.0e-8
